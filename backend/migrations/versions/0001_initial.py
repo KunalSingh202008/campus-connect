@@ -1,0 +1,20 @@
+"""Initial CampusConnect schema.
+
+Revision ID: 0001_initial
+Revises:
+"""
+from alembic import op
+import sqlalchemy as sa
+revision="0001_initial"; down_revision=None; branch_labels=None; depends_on=None
+def upgrade():
+    op.create_table('users',sa.Column('id',sa.Integer(),primary_key=True),sa.Column('email',sa.String(255),nullable=False),sa.Column('name',sa.String(160),nullable=False),sa.Column('password_hash',sa.String(255),nullable=False),sa.Column('global_role',sa.String(32),nullable=False),sa.Column('department',sa.String(120),nullable=False),sa.Column('year',sa.String(20),nullable=False),sa.Column('phone',sa.String(30),nullable=False),sa.Column('active',sa.Boolean(),nullable=False)); op.create_index('ix_users_email','users',['email'],unique=True)
+    op.create_table('clubs',sa.Column('id',sa.Integer(),primary_key=True),sa.Column('name',sa.String(140),nullable=False),sa.Column('category',sa.String(80),nullable=False),sa.Column('description',sa.Text(),nullable=False),sa.Column('accent',sa.String(30),nullable=False),sa.Column('demo',sa.Boolean(),nullable=False));op.create_index('ix_clubs_name','clubs',['name'],unique=True)
+    op.create_table('memberships',sa.Column('id',sa.Integer(),primary_key=True),sa.Column('user_id',sa.Integer(),sa.ForeignKey('users.id'),nullable=False),sa.Column('club_id',sa.Integer(),sa.ForeignKey('clubs.id'),nullable=False),sa.Column('role',sa.String(40),nullable=False),sa.Column('status',sa.String(20),nullable=False),sa.Column('joined_at',sa.DateTime(),nullable=False))
+    op.create_table('leadership_history',sa.Column('id',sa.Integer(),primary_key=True),sa.Column('membership_id',sa.Integer(),sa.ForeignKey('memberships.id'),nullable=False),sa.Column('title',sa.String(80),nullable=False),sa.Column('started_at',sa.DateTime(),nullable=False),sa.Column('ended_at',sa.DateTime(),nullable=True))
+    op.create_table('faculty_assignments',sa.Column('id',sa.Integer(),primary_key=True),sa.Column('user_id',sa.Integer(),sa.ForeignKey('users.id'),nullable=False),sa.Column('club_id',sa.Integer(),sa.ForeignKey('clubs.id'),nullable=False),sa.Column('title',sa.String(80),nullable=False))
+    op.create_table('events',sa.Column('id',sa.Integer(),primary_key=True),sa.Column('club_id',sa.Integer(),sa.ForeignKey('clubs.id'),nullable=False),sa.Column('created_by',sa.Integer(),sa.ForeignKey('users.id'),nullable=False),sa.Column('title',sa.String(180),nullable=False),sa.Column('description',sa.Text(),nullable=False),sa.Column('venue',sa.String(180),nullable=False),sa.Column('starts_at',sa.DateTime(),nullable=False),sa.Column('capacity',sa.Integer(),nullable=False),sa.Column('status',sa.String(24),nullable=False),sa.Column('created_at',sa.DateTime(),nullable=False))
+    op.create_table('registrations',sa.Column('id',sa.Integer(),primary_key=True),sa.Column('event_id',sa.Integer(),sa.ForeignKey('events.id'),nullable=False),sa.Column('user_id',sa.Integer(),sa.ForeignKey('users.id'),nullable=False),sa.Column('token',sa.String(64),nullable=False),sa.Column('attended_at',sa.DateTime(),nullable=True),sa.Column('certificate_code',sa.String(40),nullable=True),sa.UniqueConstraint('event_id','user_id',name='uq_event_user'),sa.UniqueConstraint('token'))
+    op.create_table('announcements',sa.Column('id',sa.Integer(),primary_key=True),sa.Column('author_id',sa.Integer(),sa.ForeignKey('users.id'),nullable=False),sa.Column('club_id',sa.Integer(),sa.ForeignKey('clubs.id'),nullable=True),sa.Column('title',sa.String(180),nullable=False),sa.Column('body',sa.Text(),nullable=False),sa.Column('created_at',sa.DateTime(),nullable=False))
+    op.create_table('notifications',sa.Column('id',sa.Integer(),primary_key=True),sa.Column('user_id',sa.Integer(),sa.ForeignKey('users.id'),nullable=False),sa.Column('message',sa.String(300),nullable=False),sa.Column('read',sa.Boolean(),nullable=False),sa.Column('created_at',sa.DateTime(),nullable=False))
+def downgrade():
+    for table in ('notifications','announcements','registrations','events','faculty_assignments','leadership_history','memberships','clubs','users'): op.drop_table(table)
